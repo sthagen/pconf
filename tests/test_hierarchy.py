@@ -1,5 +1,6 @@
 from unittest import TestCase
-from mock import patch, MagicMock
+from unittest.mock import MagicMock, patch
+
 from pconf import Pconf
 
 

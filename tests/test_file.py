@@ -1,9 +1,10 @@
 import builtins
-from unittest import TestCase, skipIf
-from mock import patch, mock_open, MagicMock
-from pconf.store.file import File
+from pathlib import Path
+from unittest import TestCase
+from unittest.mock import MagicMock, mock_open, patch
 from warnings import simplefilter
 
+from pconf.store.file import File
 
 TEST_FILE_PATH = "test"
 TEST_FILE_DICT = {"file": "result"}
@@ -37,15 +38,25 @@ MOCK_OPEN_FUNCTION = "builtins.open"
 
 
 def throw_ioerror(*args, **kwargs):
-    raise IOError("test")
+    raise OSError("test")
 
 
 class TestFile(TestCase):
-    @patch(MOCK_OPEN_FUNCTION)
-    def test_open_right_file(self, mock_open):
+    @patch(MOCK_OPEN_FUNCTION, mock_open(read_data=TEST_FILE_RAW))
+    def test_open_right_file(self):
         File(TEST_FILE_PATH)
 
-        mock_open.assert_called_once_with(TEST_FILE_PATH, "r")
+        builtins.open.assert_called_once_with(TEST_FILE_PATH)
+
+    def test_accepts_pathlib_path(self):
+        file_path = Path(TEST_FILE_PATH)
+        with patch(MOCK_OPEN_FUNCTION, mock_open(read_data=TEST_FILE_JSON)) as mocked_open:
+            file_store = File(file_path, encoding="json")
+        result = file_store.get()
+
+        mocked_open.assert_called_once_with(file_path)
+        self.assertEqual(result, TEST_FILE_DICT)
+        self.assertIsInstance(result, dict)
 
     @patch(MOCK_OPEN_FUNCTION, side_effect=throw_ioerror)
     def test_open_nonexistent_file_returns_empty_dict(self, mock_open):
@@ -58,7 +69,8 @@ class TestFile(TestCase):
 
     @patch(MOCK_OPEN_FUNCTION, mock_open(read_data=TEST_FILE_RAW))
     def test_custom_encoding_without_parser_returns_empty_dict(self):
-        file_store = File(TEST_FILE_PATH, encoding="foo")
+        with self.assertWarns(UserWarning):
+            file_store = File(TEST_FILE_PATH, encoding="foo")
         result = file_store.get()
 
         self.assertEqual(result, {})
@@ -84,7 +96,7 @@ class TestFile(TestCase):
 
         self.assertEqual(result, TEST_FILE_DICT)
         self.assertIsInstance(result, dict)
-        builtins.open.assert_called_once_with(TEST_FILE_PATH, "r")
+        builtins.open.assert_called_once_with(TEST_FILE_PATH)
 
     @patch(MOCK_OPEN_FUNCTION, mock_open(read_data=TEST_FILE_RAW))
     def test_get_custom_encoding(self):
@@ -150,7 +162,7 @@ class TestFile(TestCase):
         self.assertEqual(result, TEST_FILE_INI_WITH_SECTION_DICT)
         self.assertIsInstance(result, dict)
 
-    @patch(MOCK_OPEN_FUNCTION, side_effect=IOError("No such file or directory"))
+    @patch(MOCK_OPEN_FUNCTION, side_effect=OSError("No such file or directory"))
     def test_non_existent_file(self, mock_open):
         simplefilter("ignore")
         file_store = File(TEST_FILE_PATH, encoding="yaml")

@@ -1,9 +1,18 @@
 import sys
-from .integration_base import IntegrationBase
+
 from pconf import Pconf
+
+from .integration_base import IntegrationBase
 
 
 class TestIntegrationArgv(IntegrationBase):
+    def setUp(self):
+        super().setUp()
+        sys.argv = [sys.argv[0]]
+
+    def tearDown(self):
+        sys.argv = [sys.argv[0]]
+
     def test_integration(self):
         IntegrationBase.result.pop("secret")
 
@@ -12,9 +21,7 @@ class TestIntegrationArgv(IntegrationBase):
         sys.argv.append("--boolstring")
         sys.argv.append("false")
         sys.argv.append("--dict")
-        sys.argv.append(
-            '{ "dict": "value", "list-in-dict": [ "nested-list1", "nested-list2" ] }'
-        )
+        sys.argv.append('{ "dict": "value", "list-in-dict": [ "nested-list1", "nested-list2" ] }')
         sys.argv.append("--float")
         sys.argv.append("1.23")
         sys.argv.append("--int")

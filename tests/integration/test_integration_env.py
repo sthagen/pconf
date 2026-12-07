@@ -1,15 +1,15 @@
 import os
-from .integration_base import IntegrationBase
+
 from pconf import Pconf
+
+from .integration_base import IntegrationBase
 
 
 class TestIntegrationArgv(IntegrationBase):
     def test_integration(self):
         os.environ["BOOL"] = "true"
         os.environ["BOOLSTRING"] = '"false"'
-        os.environ["DICT"] = (
-            '{ "dict": "value", "list-in-dict": [ "nested-list1", "nested-list2" ] }'
-        )
+        os.environ["DICT"] = '{ "dict": "value", "list-in-dict": [ "nested-list1", "nested-list2" ] }'
         os.environ["FLOAT"] = "1.23"
         os.environ["INT"] = "123"
         os.environ["KEY"] = "value"
@@ -17,7 +17,7 @@ class TestIntegrationArgv(IntegrationBase):
         os.environ["STRING_WITH_SPECIALS"] = "Test!@#$%^&*()-_=+[]{};:,<.>/?\\'\"`~"
         os.environ["TUPLE"] = '(123, "string")'
         os.environ["COMPLEX"] = "1+2j"
-        os.environ["SECRET_FILE"] = "./tests/integration/example_secret"
+        os.environ["SECRET_FILE"] = "./tests/integration/example_secret"  # noqa: S105
 
         Pconf.env(
             whitelist=[

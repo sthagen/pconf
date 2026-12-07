@@ -1,10 +1,9 @@
-from mock import MagicMock, mock_open, patch
 from unittest import TestCase
+from unittest.mock import MagicMock, mock_open, patch
 from warnings import simplefilter
 
 import pconf
 from pconf.store.env import Env
-
 
 TEST_ENV_BASE_VARS = {
     "env__var": "result",
@@ -44,7 +43,7 @@ TEST_ENV_TYPED_VARS = {
     "bool": "True",
     "boolstring": "false",
     "string_with_specials": "Test!@#$%^&*()-_=+[]{};:,<.>/?\\'\"`~",
-}  # noqa: E501
+}
 TEST_ENV_TYPED_VARS_PARSED = {
     "key": "value",
     "int": 123,
@@ -56,13 +55,17 @@ TEST_ENV_TYPED_VARS_PARSED = {
     "bool": True,
     "boolstring": False,
     "string_with_specials": "Test!@#$%^&*()-_=+[]{};:,<.>/?\\'\"`~",
-}  # noqa: E501
-TEST_ENV_DOCKER_SECRETS = {"MY_EXAMPLE_SECRET_FILE": "/run/secrets/my_example_secret"}
-TEST_ENV_DOCKER_SECRETS_INVALID_POSTFIX = {
-    "MY_EXAMPLE_SECRET": "/run/secrets/my_example_secret"
 }
-TEST_DOCKER_SECRET_CONTENT = "mysecret"
+TEST_ENV_DOCKER_SECRETS = {"MY_EXAMPLE_SECRET_FILE": "/run/secrets/my_example_secret"}
+TEST_ENV_DOCKER_SECRETS_INVALID_POSTFIX = {"MY_EXAMPLE_SECRET": "/run/secrets/my_example_secret"}
+TEST_DOCKER_SECRET_CONTENT = "mysecret"  # noqa: S105
 TEST_DOCKER_SECRETS_RESULT = {"MY_EXAMPLE_SECRET": TEST_DOCKER_SECRET_CONTENT}
+
+TEST_ENV_SEPARATOR_COLLISION_VARS = {
+    "test__key": "first",
+    "test____key": "second",
+}
+TEST_ENV_SEPARATOR_COLLISION_RESULT = {"test": {"key": "first"}}
 
 TEST_SEPARATOR = "__"
 TEST_MATCH = r"^matched"
@@ -72,13 +75,13 @@ TEST_TO_LOWER = True
 TEST_CONVERT_UNDERSCORES = True
 TEST_DOCKER_SECRETS = list(TEST_ENV_DOCKER_SECRETS.keys())
 TEST_DOCKER_SECRETS_INVALID_POSTFIX = ["MY_EXAMPLE_SECRET"]
-TEST_DOCKER_SECRETS_PATH = str(list(TEST_DOCKER_SECRETS_RESULT.values())[0])
+TEST_DOCKER_SECRETS_PATH = str(next(iter(TEST_DOCKER_SECRETS_RESULT.values())))
 
 MOCK_OPEN_FUNCTION = "builtins.open"
 
 
 def throw_ioerror(*args, **kwargs):
-    raise IOError("test")
+    raise OSError("test")
 
 
 class TestEnv(TestCase):
@@ -172,6 +175,17 @@ class TestEnv(TestCase):
         self.assertIsInstance(result, dict)
 
     @patch("pconf.store.env.os", new=MagicMock())
+    def test_separator_collision_raises_warning(self):
+        pconf.store.env.os.environ = TEST_ENV_SEPARATOR_COLLISION_VARS
+
+        with self.assertWarns(UserWarning):
+            env_store = Env(separator=TEST_SEPARATOR)
+        result = env_store.get()
+
+        self.assertEqual(result, TEST_ENV_SEPARATOR_COLLISION_RESULT)
+        self.assertIsInstance(result, dict)
+
+    @patch("pconf.store.env.os", new=MagicMock())
     def test_parse_values(self):
         pconf.store.env.os.environ = TEST_ENV_TYPED_VARS
         env_store = Env(parse_values=TEST_PARSE_VALUES)
@@ -206,9 +220,7 @@ class TestEnv(TestCase):
     @patch("pconf.store.env.os", new=MagicMock())
     def test_convert_underscore_and_separator(self):
         pconf.store.env.os.environ = TEST_ENV_VARS
-        env_store = Env(
-            separator=TEST_SEPARATOR, convert_underscores=TEST_CONVERT_UNDERSCORES
-        )
+        env_store = Env(separator=TEST_SEPARATOR, convert_underscores=TEST_CONVERT_UNDERSCORES)
         result = env_store.get()
         self.assertEqual(result, TEST_ENV_CONVERTED_SEPARATED)
         self.assertIsInstance(result, dict)

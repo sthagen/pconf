@@ -1,12 +1,16 @@
-from .store import argv
-from .store import env
-from .store import file
-from .store import memory
+"""Pconf core module."""
+
+import argparse
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any, ClassVar
 
 from deepmerge import Merger
 
+from .store import argv, env, file, memory
 
-class Pconf(object):
+
+class Pconf:
     """Entry point class for the pconf module.
 
     Doesn't need to be instantiated. First set the hierarchy, by calling the
@@ -16,12 +20,13 @@ class Pconf(object):
     After sources are set the values can be accessed by calling get()
     """
 
-    __hierarchy = []
+    __hierarchy: ClassVar[list[Any]] = []
+    __argv_parser: argparse.ArgumentParser | None = None
 
     merger = Merger([(dict, ["merge"])], ["override"], ["override"])
 
     @classmethod
-    def get(cls):
+    def get(cls) -> dict[str, Any]:
         """Get values gathered from the previously set hierarchy.
 
         Respects the order in which sources are set, the first source set
@@ -30,43 +35,50 @@ class Pconf(object):
 
         Returns:
             dict: The dictionary containing values gathered from all set sources.
+
         """
-        results = {}
+        results: dict[str, Any] = {}
 
-        hierarchy = cls.__hierarchy[::-1]
-
-        for storeMethod in hierarchy:
-            cls.merger.merge(results, storeMethod.get())
+        for store_method in reversed(cls.__hierarchy):
+            cls.merger.merge(results, store_method.get())
 
         return results
 
     @classmethod
-    def defaults(cls, data):
-        """Set passed values as a source
+    def defaults(cls, data: dict[str, Any]) -> None:
+        """Set passed values as a source.
 
         Stores the passed dict in memory, use to manually set default values
         in the hierarchy, by setting this in the end.
 
         Args:
             data: the dict to store
+
         """
         cls.__hierarchy.append(memory.Memory(data))
 
     @classmethod
-    def overrides(cls, data):
-        """Set passed values as a source
+    def overrides(cls, data: dict[str, Any]) -> None:
+        """Set passed values as a source.
 
         Stores the passed dict in memory, use to manually override any values
         in the hierarchy, by setting this in the front.
 
         Args:
             data: the dict to store
+
         """
         cls.__hierarchy.append(memory.Memory(data))
 
     @classmethod
-    def argv(cls, name, short_name=None, type=None, help=None):
-        """Set command line arguments as a source
+    def argv(
+        cls,
+        name: str,
+        short_name: str | None = None,
+        type: type | str | None = None,
+        help: str | None = None,
+    ) -> None:
+        """Set command line arguments as a source.
 
         Parses the command line arguments described by the parameters.
 
@@ -75,20 +87,23 @@ class Pconf(object):
             short_name: the optional short name of the argument (f)
             type: the optional type of the argument, defaults to bool
             help: the optional help text for the argument
+
         """
-        cls.__hierarchy.append(argv.Argv(name, short_name, type, help))
+        if cls.__argv_parser is None:
+            cls.__argv_parser = argparse.ArgumentParser()
+        cls.__hierarchy.append(argv.Argv(name, short_name, type, help, cls.__argv_parser))
 
     @classmethod
     def env(
         cls,
-        separator=None,
-        match=None,
-        whitelist=None,
-        parse_values=None,
-        to_lower=None,
-        convert_underscores=None,
-        docker_secrets=None,
-    ):
+        separator: str | None = None,
+        match: str | None = None,
+        whitelist: list[str] | None = None,
+        parse_values: bool | None = None,
+        to_lower: bool | None = None,
+        convert_underscores: bool | None = None,
+        docker_secrets: list[str] | None = None,
+    ) -> None:
         """Set environment variables as a source.
 
         By default all environment variables available to the process are used.
@@ -108,6 +123,7 @@ class Pconf(object):
             docker_secrets: A list of names with _FILE postfix, which will have
                 their postfix removed and the content of the file pointed by
                 their original value.
+
         """
         cls.__hierarchy.append(
             env.Env(
@@ -118,11 +134,11 @@ class Pconf(object):
                 to_lower,
                 convert_underscores,
                 docker_secrets,
-            )
+            ),
         )
 
     @classmethod
-    def file(cls, path, encoding=None, parser=None):
+    def file(cls, path: str | Path, encoding: str | None = None, parser: Callable[[str], Any] | None = None) -> None:
         """Set a file as a source.
 
         File are parsed as literal python dicts by default, this behaviour
@@ -136,14 +152,16 @@ class Pconf(object):
             parser: A parser function for a custom encoder.
                 It is expected to return a dict containing the parsed values
                 when called with the contents of the file as an argument.
+
         """
         cls.__hierarchy.append(file.File(path, encoding, parser))
 
     @classmethod
-    def clear(cls):
+    def clear(cls) -> None:
         """Purge everything from the current hierarchy.
 
         In case of the need for multiple configurations this can be used to
         reset everything to a blank slate and start over.
         """
-        del cls.__hierarchy[:]  # instead of clear() to maintain 2.7 compatibility
+        cls.__hierarchy.clear()
+        cls.__argv_parser = None

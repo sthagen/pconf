@@ -1,12 +1,12 @@
 from unittest import TestCase
-from mock import patch, MagicMock
+from unittest.mock import MagicMock, patch
+
 import pconf
 from pconf import Pconf
-from pconf.store.file import File
-from pconf.store.env import Env
-from pconf.store.memory import Memory
 from pconf.store.argv import Argv
-
+from pconf.store.env import Env
+from pconf.store.file import File
+from pconf.store.memory import Memory
 
 TEST_FILE_PATH = "test"
 TEST_FILE_RESULT = {"file": "result"}
@@ -37,9 +37,7 @@ class TestPconf(TestCase):
         mock_parser = MagicMock()
         Pconf.file(path=TEST_FILE_PATH, encoding=encoding, parser=mock_parser)
 
-        pconf.store.file.File.assert_called_once_with(
-            TEST_FILE_PATH, encoding, mock_parser
-        )
+        pconf.store.file.File.assert_called_once_with(TEST_FILE_PATH, encoding, mock_parser)
         self.assertEqual(len(Pconf._Pconf__hierarchy), 1)
 
     @patch("pconf.store.file.File")
@@ -52,17 +50,15 @@ class TestPconf(TestCase):
         results = Pconf.get()
 
         mocked_file.get.assert_called_once()
-        for key in TEST_FILE_RESULT:
+        for key, value in TEST_FILE_RESULT.items():
             self.assertTrue(key in results)
-            self.assertEqual(results[key], TEST_FILE_RESULT[key])
+            self.assertEqual(results[key], value)
 
     @patch("pconf.store.env.Env", new=MagicMock(), spec=Env)
     def test_env(self):
         Pconf.env()
 
-        pconf.store.env.Env.assert_called_once_with(
-            None, None, None, None, None, None, None
-        )
+        pconf.store.env.Env.assert_called_once_with(None, None, None, None, None, None, None)
         self.assertEqual(len(Pconf._Pconf__hierarchy), 1)
 
     @patch("pconf.store.env.Env", new=MagicMock(), spec=Env)
@@ -105,9 +101,9 @@ class TestPconf(TestCase):
         results = Pconf.get()
 
         mocked_env.get.assert_called_once()
-        for key in TEST_ENV_RESULT:
+        for key, value in TEST_ENV_RESULT.items():
             self.assertTrue(key in results)
-            self.assertEqual(results[key], TEST_ENV_RESULT[key])
+            self.assertEqual(results[key], value)
 
     @patch("pconf.store.memory.Memory", new=MagicMock(), spec=Memory)
     def test_defaults(self):
@@ -136,7 +132,7 @@ class TestPconf(TestCase):
         arg_name = TEST_ARGV["name"]
         Pconf.argv(arg_name)
 
-        pconf.store.argv.Argv.assert_called_once_with(arg_name, None, None, None)
+        pconf.store.argv.Argv.assert_called_once_with(arg_name, None, None, None, Pconf._Pconf__argv_parser)
         self.assertEqual(len(Pconf._Pconf__hierarchy), 1)
 
     @patch("pconf.store.argv.Argv", new=MagicMock(), spec=Argv)
@@ -147,9 +143,7 @@ class TestPconf(TestCase):
         arg_help = TEST_ARGV["help"]
         Pconf.argv(arg_name, arg_short_name, arg_type, arg_help)
 
-        pconf.store.argv.Argv.assert_called_once_with(
-            arg_name, arg_short_name, arg_type, arg_help
-        )
+        pconf.store.argv.Argv.assert_called_once_with(arg_name, arg_short_name, arg_type, arg_help, Pconf._Pconf__argv_parser)
         self.assertEqual(len(Pconf._Pconf__hierarchy), 1)
 
     @patch("pconf.store.argv.Argv")
@@ -162,9 +156,9 @@ class TestPconf(TestCase):
         Pconf.argv(arg_name)
         results = Pconf.get()
 
-        for key in TEST_ARGV_RESULT:
+        for key, value in TEST_ARGV_RESULT.items():
             self.assertTrue(key in results)
-            self.assertEqual(results[key], TEST_ARGV_RESULT[key])
+            self.assertEqual(results[key], value)
 
     def test_clear(self):
         Pconf.defaults(TEST_OVERRIDES)

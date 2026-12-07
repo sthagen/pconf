@@ -5,6 +5,21 @@ email, or any other method with the owners of this repository before making a ch
 
 Please note we have a code of conduct, please follow it in all your interactions with the project.
 
+## Local Development
+
+This project uses [uv](https://docs.astral.sh/uv/) to manage the Python version, virtual
+environment, and dependencies. You can either install uv directly, or let
+[mise](https://mise.jdx.dev/) manage it for you via the committed `.mise.toml` (`mise install`).
+Either way, all project commands are run through uv:
+
+```
+uv sync             # creates .venv and installs the project with its dev dependencies
+uv run pytest       # runs the test suite
+uv run ruff check . # lints the code
+uv run ruff format --check . # checks code formatting
+uv run mypy pconf   # type checks the code
+```
+
 ## Pull Request Process
 
 1. Ensure any install or build dependencies are removed before the end of the layer when doing a 

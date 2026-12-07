@@ -1,8 +1,14 @@
-class Memory(object):
-    def __init__(self, data):
-        if type(data) != dict:
-            raise TypeError
-        self.data = data
+from dataclasses import dataclass
+from typing import Any
 
-    def get(self):
+
+@dataclass
+class Memory:
+    data: dict[str, Any]
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.data, dict):
+            raise TypeError
+
+    def get(self) -> dict[str, Any]:
         return self.data
